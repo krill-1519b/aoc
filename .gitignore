@@ -1,0 +1,18 @@
+# AoC puzzle inputs are personal and must not be shared
+**/input*
+
+# Session / auth
+.env
+**/session*
+cookies*
+
+# Language-specific
+__pycache__/
+*.pyc
+target/
+node_modules/
+.venv/
+*.rs.bk
+dist/
+build/
+.go/
