@@ -1,30 +1,32 @@
-//! Day 24: It Hangs There!
+//! Day 24: It Hangs in the Balance!
 //!
 //! Re-derived from the live statement: every package must go into one of
 //! three groups that all weigh exactly the same ("Only when all three groups
 //! weigh exactly the same amount will the sleigh be able to fly"), and among
 //! every such splitting the passenger compartment wins on (1) as few packages
 //! as possible, then (2) the smallest "quantum entanglement" — the product of
-//! the group's weights ("Had there been two configurations with only two
-//! packages in the first group, the one with the smaller quantum entanglement
-//! would be chosen"). Day 24 is a single-answer day: the page carries exactly
-//! one answer box and no part two, so only Part A is solved and submitted.
-//!
-//! Worked example printed in the statement: ten packages weighing 1 through 5
-//! and 7 through 11 (total 60, hence each group weighs 20). Some larger groups
-//! are listed (among them `10 9 1`, entanglement 90), but "the configuration
-//! with only two packages, `11 9`, in the passenger compartment gives Santa
-//! the most legroom and wins", so "the quantum entanglement for the ideal
+//! the group's weights. Worked example: ten packages weighing 1 through 5 and
+//! 7 through 11 (total 60, hence each group weighs 20); the winning passenger
+//! group is the pair `11 9`, so "the quantum entanglement for the ideal
 //! configuration is therefore 99".
+//!
+//! Part Two (also from the live statement): "I forgot the trunk" — balance
+//! the sleigh again, but this time separating the packages into **four**
+//! groups of equal weight, same passenger rules. For the same ten-package
+//! example (each group then weighs 15), the three two-package winners are
+//! `11 4`, `10 5`, and `8 7`; "`11 4` has the lowest quantum entanglement,
+//! and so it is selected" — hence 44.
 
 use std::env;
 use std::fs;
 use std::path::PathBuf;
 use std::process;
 
-/// Quantum entanglement of the passenger group in the ideal three-way
-/// equal-weight packing of the raw puzzle input.
-fn solve(input: &str) -> Result<u64, String> {
+/// Maximum number of interchangeable container groups the kernel supports
+/// (3 groups total -> 2 companions, 4 groups total -> 3 companions).
+const MAX_COMPANIONS: usize = 3;
+
+fn parse_weights(input: &str) -> Result<Vec<u64>, String> {
     let mut weights = Vec::new();
     for token in input.split_whitespace() {
         let w = token
@@ -35,19 +37,34 @@ fn solve(input: &str) -> Result<u64, String> {
         }
         weights.push(w);
     }
-    if weights.len() < 3 {
-        return Err(format!("need at least three packages, got {}", weights.len()));
+    Ok(weights)
+}
+
+/// Quantum entanglement of the passenger group in the ideal equal-weight
+/// packing of the given packages into `groups` groups (3 or 4).
+fn solve_groups(weights_raw: &[u64], groups: usize) -> Result<u64, String> {
+    if groups < 2 || groups - 1 > MAX_COMPANIONS {
+        return Err(format!("{groups} groups are outside the supported range"));
     }
-    let total: u64 = weights.iter().sum();
-    if total % 3 != 0 {
+    if weights_raw.len() < groups {
         return Err(format!(
-            "total weight {total} cannot be split into three equal groups"
+            "need at least {groups} packages, got {}",
+            weights_raw.len()
         ));
     }
-    let target = total / 3;
+    let total: u64 = weights_raw.iter().sum();
+    let groups_u = groups as u64;
+    if total % groups_u != 0 {
+        return Err(format!(
+            "total weight {total} cannot be split into {groups} equal groups"
+        ));
+    }
+    let target = total / groups_u;
+    let companions = groups - 1;
 
     // Heaviest first, so the per-group caps and the "still reachable" prunes
     // below bite as early as possible while walking the tree.
+    let mut weights = weights_raw.to_vec();
     weights.sort_unstable_by(|a, b| b.cmp(a));
     let n = weights.len();
     let mut suffix = vec![0u64; n + 1];
@@ -58,44 +75,74 @@ fn solve(input: &str) -> Result<u64, String> {
     }
 
     // Phase one: the smallest passenger-group size that admits a complete
-    // three-way split. Monotone in the cap, so a linear sweep from one upward
+    // equal split. Monotone in the cap, so a linear sweep from one upward
     // stops at the optimum.
     let min_count = (1..=n)
-        .find(|&cap| can_split(0, 0, 0, 0, 0, cap, &weights, &suffix, target))
-        .ok_or_else(|| "no equal three-way splitting found (should be impossible)".to_owned())?;
+        .find(|&cap| {
+            can_split(
+                0,
+                0,
+                [0u64; MAX_COMPANIONS],
+                companions,
+                0,
+                cap,
+                &weights,
+                &suffix,
+                target,
+            )
+        })
+        .ok_or_else(|| "no equal splitting found (should be impossible)".to_owned())?;
 
     // Phase two: the smallest product among passenger groups of exactly that
     // size that still leave the rest splittable.
     let mut best = u64::MAX;
-    search_product(0, 0, 0, 0, 0, 1, min_count, &weights, &suffix, target, &mut best);
-    Ok(best)
+    search_product(
+        0,
+        0,
+        [0u64; MAX_COMPANIONS],
+        companions,
+        0,
+        1,
+        min_count,
+        &weights,
+        &suffix,
+        target,
+        &mut best,
+    );
+    if best == u64::MAX {
+        Err("no valid passenger group found (should be impossible)".to_owned())
+    } else {
+        Ok(best)
+    }
 }
 
-/// Cheap viability test for a partially built splitting: all three groups
-/// stay within `target`, the passenger budget is not exhausted, and every
-/// group left short can still be topped up with what remains. The mass
-/// invariant `s1 + s2 + s3 + rest == 3 * target` makes the top-up check for
-/// group one follow from the other two plus the caps.
+/// Cheap viability test for a partially built splitting: the passenger group
+/// stays within `target` and its budget, every container group stays within
+/// `target`, and every group left short can still be topped up with what
+/// remains. The mass invariant `s1 + sum(bins) + rest == groups * target`
+/// makes further cross checks follow from these.
 fn feasible(
     i: usize,
     s1: u64,
-    s2: u64,
-    s3: u64,
+    bins: &[u64; MAX_COMPANIONS],
+    companions: usize,
     used1: usize,
     cap: usize,
     w: &[u64],
     suffix: &[u64],
     target: u64,
 ) -> bool {
-    if s1 > target || s2 > target || s3 > target || used1 > cap {
+    if s1 > target || used1 > cap {
         return false;
     }
     let rest = suffix[i];
-    if s2.saturating_add(rest) < target || s3.saturating_add(rest) < target {
-        return false;
+    for b in bins[..companions].iter() {
+        if *b > target || b.saturating_add(rest) < target {
+            return false;
+        }
     }
     // Even taking the heaviest `cap - used1` remaining packages cannot bring
-    // group one up to `target` -> dead branch.
+    // the passenger group up to `target` -> dead branch.
     let slots = cap - used1;
     let mut gain = 0u64;
     for k in i..w.len() {
@@ -107,50 +154,56 @@ fn feasible(
     s1.saturating_add(gain) >= target
 }
 
-/// Whether the packages from index `i` onward can finish a three-way split of
-/// exactly `target` each, with at most `cap` packages ever in group one.
-/// Groups two and three are physically interchangeable ("either side"), so
-/// two bookkeeping rules quotient out mirrored labelings without losing any
-/// distinct physical arrangement: never place a package in group three while
-/// groups two and three tie (its mirror image is the group-two branch), and
-/// never place the very first package in group three at all.
+/// Whether the packages from index `i` onward can finish an equal split into
+/// `companions + 1` groups of exactly `target` each, with at most `cap`
+/// packages ever in the passenger group. The container groups are physically
+/// interchangeable, so the bookkeeping keeps their sums in nondecreasing
+/// order and places each package into one *distinct* current sum value at
+/// most (zero included for a still-empty slot), quotienting out mirrored
+/// labelings without losing any distinct physical arrangement.
 fn can_split(
     i: usize,
     s1: u64,
-    s2: u64,
-    s3: u64,
+    bins: [u64; MAX_COMPANIONS],
+    companions: usize,
     used1: usize,
     cap: usize,
     w: &[u64],
     suffix: &[u64],
     target: u64,
 ) -> bool {
-    if !feasible(i, s1, s2, s3, used1, cap, w, suffix, target) {
+    if !feasible(i, s1, &bins, companions, used1, cap, w, suffix, target) {
         return false;
     }
     if i == w.len() {
-        // By the invariant s2 and s3 land on target whenever s1 does.
+        // By the invariant the containers land on target whenever s1 does.
         return s1 == target;
     }
     let v = w[i];
-    let skip_group3_first = i == 0;
-    if s2 + v <= target && can_split(i + 1, s1, s2 + v, s3, used1, cap, w, suffix, target) {
-        return true;
+    // One move per distinct container value (they stay sorted ascending, so
+    // equal values are adjacent); a still-empty slot is the value 0 and is
+    // meaningful only once because all empties tie.
+    for pos in 0..companions {
+        let take = if bins[pos] == 0 {
+            pos == 0 || bins[pos - 1] != 0
+        } else {
+            pos == 0 || bins[pos] != bins[pos - 1]
+        };
+        if !take || bins[pos].saturating_add(v) > target {
+            continue;
+        }
+        let mut next = bins;
+        next[pos] += v;
+        next[..companions].sort_unstable();
+        if can_split(i + 1, s1, next, companions, used1, cap, w, suffix, target) {
+            return true;
+        }
     }
-    if s2 != s3
-        && s3 + v <= target
-        && !skip_group3_first
-        && can_split(i + 1, s1, s2, s3 + v, used1, cap, w, suffix, target)
-    {
-        return true;
+    if used1 < cap && s1.saturating_add(v) <= target {
+        can_split(i + 1, s1 + v, bins, companions, used1 + 1, cap, w, suffix, target)
+    } else {
+        false
     }
-    if used1 < cap
-        && s1 + v <= target
-        && can_split(i + 1, s1 + v, s2, s3, used1 + 1, cap, w, suffix, target)
-    {
-        return true;
-    }
-    false
 }
 
 /// Exhaustive search over passenger groups of exactly `cap` packages that
@@ -160,8 +213,8 @@ fn can_split(
 fn search_product(
     i: usize,
     s1: u64,
-    s2: u64,
-    s3: u64,
+    bins: [u64; MAX_COMPANIONS],
+    companions: usize,
     used1: usize,
     p1: u64,
     cap: usize,
@@ -170,7 +223,7 @@ fn search_product(
     target: u64,
     best: &mut u64,
 ) {
-    if !feasible(i, s1, s2, s3, used1, cap, w, suffix, target) {
+    if !feasible(i, s1, &bins, companions, used1, cap, w, suffix, target) {
         return;
     }
     if i == w.len() {
@@ -186,15 +239,34 @@ fn search_product(
         return;
     }
     let v = w[i];
-    let skip_group3_first = i == 0;
-    if s2 + v <= target {
-        search_product(i + 1, s1, s2 + v, s3, used1, p1, cap, w, suffix, target, best);
+    for pos in 0..companions {
+        let take = if bins[pos] == 0 {
+            pos == 0 || bins[pos - 1] != 0
+        } else {
+            pos == 0 || bins[pos] != bins[pos - 1]
+        };
+        if !take || bins[pos].saturating_add(v) > target {
+            continue;
+        }
+        let mut next = bins;
+        next[pos] += v;
+        next[..companions].sort_unstable();
+        search_product(i + 1, s1, next, companions, used1, p1, cap, w, suffix, target, best);
     }
-    if s2 != s3 && s3 + v <= target && !skip_group3_first {
-        search_product(i + 1, s1, s2, s3 + v, used1, p1, cap, w, suffix, target, best);
-    }
-    if used1 < cap && s1 + v <= target {
-        search_product(i + 1, s1 + v, s2, s3, used1 + 1, p1 * v, cap, w, suffix, target, best);
+    if used1 < cap && s1.saturating_add(v) <= target {
+        search_product(
+            i + 1,
+            s1 + v,
+            bins,
+            companions,
+            used1 + 1,
+            p1.saturating_mul(v),
+            cap,
+            w,
+            suffix,
+            target,
+            best,
+        );
     }
 }
 
@@ -217,35 +289,73 @@ fn load_input() -> String {
 
 fn main() {
     let input = load_input();
-    let entanglement = match solve(&input) {
-        Ok(value) => value,
+    let weights = match parse_weights(&input) {
+        Ok(weights) => weights,
         Err(err) => {
             eprintln!("{err}");
             process::exit(1);
         }
     };
-    println!("Part A (quantum entanglement of the ideal passenger group) : {entanglement}");
+    let (three_way, four_way) = (solve_groups(&weights, 3), solve_groups(&weights, 4));
+    let (three_way, four_way) = match (three_way, four_way) {
+        (Ok(a), Ok(b)) => (a, b),
+        (Err(err), _) | (_, Err(err)) => {
+            eprintln!("{err}");
+            process::exit(1);
+        }
+    };
+    println!(
+        "Part A (quantum entanglement of the ideal passenger group, three-way balance) : {three_way}"
+    );
+    println!(
+        "Part B (quantum entanglement of the ideal passenger group, four-way balance) : {four_way}"
+    );
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// The worked example printed in the live statement: ten packages with
-    /// weights 1 through 5 and 7 through 11. Smaller-entanglement groups such
-    /// as `10 9 1` (90) carry three packages and lose on count; the winning
-    /// passenger group is the pair `11 9`, hence 99.
+    /// Part One worked example printed in the live statement: ten packages
+    /// with weights 1 through 5 and 7 through 11, split three ways (twenty
+    /// apiece). Smaller-entanglement groups such as `10 9 1` (90) carry three
+    /// packages and lose on count; the winning passenger group is the pair
+    /// `11 9`, hence 99.
     #[test]
-    fn statement_example_ten_packages() {
-        let input = "1\n2\n3\n4\n5\n7\n8\n9\n10\n11";
-        assert_eq!(solve(input).unwrap(), 99);
+    fn part_one_statement_example() {
+        let weights = parse_weights("1\n2\n3\n4\n5\n7\n8\n9\n10\n11").unwrap();
+        assert_eq!(solve_groups(&weights, 3).unwrap(), 99);
+    }
+
+    /// Part Two worked example from the same live statement: the same ten
+    /// packages split four ways (fifteen apiece). Three arrangements put the
+    /// minimum (two) packages in the first group — `11 4`, `10 5`, `8 7` —
+    /// and `11 4` has the lowest entanglement, hence 44.
+    #[test]
+    fn part_two_statement_example() {
+        let weights = parse_weights("1\n2\n3\n4\n5\n7\n8\n9\n10\n11").unwrap();
+        assert_eq!(solve_groups(&weights, 4).unwrap(), 44);
     }
 
     /// Degenerate sanity case: nine unit packages split three ways, one
     /// package per group, product 1.
     #[test]
-    fn nine_unit_packages() {
-        let input = "1\n1\n1\n1\n1\n1\n1\n1\n1";
-        assert_eq!(solve(input).unwrap(), 1);
+    fn nine_unit_packages_three_groups() {
+        let weights = parse_weights("1\n1\n1\n1\n1\n1\n1\n1\n1").unwrap();
+        assert_eq!(solve_groups(&weights, 3).unwrap(), 1);
+    }
+
+    /// Same units split four ways: each group takes two, passenger product 1.
+    #[test]
+    fn eight_unit_packages_four_groups() {
+        let weights = parse_weights("1\n1\n1\n1\n1\n1\n1\n1").unwrap();
+        assert_eq!(solve_groups(&weights, 4).unwrap(), 1);
+    }
+
+    /// Total not divisible by the group count is rejected.
+    #[test]
+    fn indivisible_total_rejected() {
+        let weights = parse_weights("1\n2\n3\n4\n5").unwrap();
+        assert!(solve_groups(&weights, 4).is_err());
     }
 }
