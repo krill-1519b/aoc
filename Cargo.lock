@@ -126,6 +126,10 @@ name = "aoc2026-day05"
 version = "0.1.0"
 
 [[package]]
+name = "aoc2026-day06"
+version = "0.1.0"
+
+[[package]]
 name = "block-buffer"
 version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
