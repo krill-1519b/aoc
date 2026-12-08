@@ -126,6 +126,10 @@ name = "aoc2017-day05"
 version = "0.1.0"
 
 [[package]]
+name = "aoc2017-day06"
+version = "0.1.0"
+
+[[package]]
 name = "aoc2026-day01"
 version = "0.1.0"
 
