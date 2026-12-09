@@ -357,7 +357,11 @@ mod tests {
         let path = format!("{}/input.txt", env!("CARGO_MANIFEST_DIR"));
         let txt = std::fs::read_to_string(path).expect("reads served input");
         let moves = parse_dance(&txt).expect("parses");
+        // Independently reproduced by a separate Node implementation over
+        // the same bytes: the orbit of the real choreography closes after
+        // exactly 44 passes (1e9 mod 44 == 32).
         let period = dance_period(&moves).expect("orbit closes within cap");
+        assert_eq!(period, 44);
         assert!(period > 1, "a 10000-move dance does not have period 1");
         // Direct evidence the orbit really closes at `period`: pass count
         // just short of it must NOT be back at the opening line.
@@ -405,6 +409,18 @@ mod tests {
         assert_eq!(line, vec![2, 1, 0, 3, 4], "frame cbade");
         apply_move(&mut line, &Move::Partner('e', 'b'));
         assert_eq!(line, vec![2, 4, 0, 3, 1], "frame ceadb");
+    }
+
+    /// Real-input end-to-end anchors for both parts (answers independently
+    /// reproduced by a separate Node implementation over the same bytes):
+    /// one pass -> kpbodeajhlicngmf ; one billion passes (rem 32 of period
+    /// 44) -> ahgpjdkcbfmneloi.
+    #[test]
+    fn real_input_answers() {
+        let path = format!("{}/input.txt", env!("CARGO_MANIFEST_DIR"));
+        let txt = std::fs::read_to_string(path).expect("reads served input");
+        assert_eq!(part_one(&txt), Some("kpbodeajhlicngmf".into()));
+        assert_eq!(part_two(&txt, BILLION), Some("ahgpjdkcbfmneloi".into()));
     }
 }
 
