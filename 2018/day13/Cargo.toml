@@ -1,0 +1,8 @@
+[package]
+name = "aoc2018-day13"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "aoc2018-day13"
+path = "src/main.rs"
