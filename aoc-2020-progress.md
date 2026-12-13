@@ -16,4 +16,5 @@ Format: `dayNN | part A | part B | commit | notes`
 | 02 | 517 | 284 | 50f0eae | occurrence vs position policy; both accepted |
 | 03 | 225 | 1115775000 | 334c263 | slope walk; ~3s cooldown between submissions |
 | 04 | 202 | 137 | 0cd4833 | passport fields + value validation |
-| 05 | 906 | 519 | (pending) | binary space partitioning |
+| 05 | 906 | 519 | 7aa0b6f | binary space partitioning |
+| 06 | 7283 | 3520 | (pending) | group union / intersection of yes-answers |
