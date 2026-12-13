@@ -66,6 +66,10 @@ inherit those defaults try them and fail. Concretely:
 
 ## Solving rules
 
+- When you identify a specific bug that could explain the current failure, make
+  your next action the smallest test that distinguishes that diagnosis from
+  the alternatives. Record the expected and actual result before investigating
+  another cause.
 - Test vectors must be re-derived from the live puzzle statement, never taken
   from memory (wrong remembered expectations have been caught twice). An
   independent implementation (`md5sum`, a Node script, …) doubles as a
