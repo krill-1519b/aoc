@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+# Claude appends /v1/messages to its base URL. LAI accepts the bearer form.
+export ANTHROPIC_BASE_URL="${AOC_ENGINE_BASE_URL%/v1}"
+export ANTHROPIC_AUTH_TOKEN="${AOC_ENGINE_API_KEY:?Run through harnesses/run}"
+export ANTHROPIC_MODEL="${AOC_ENGINE_MODEL:?Run through harnesses/run}"
+export ANTHROPIC_DEFAULT_OPUS_MODEL="$ANTHROPIC_MODEL"
+export ANTHROPIC_DEFAULT_SONNET_MODEL="$ANTHROPIC_MODEL"
+export ANTHROPIC_DEFAULT_HAIKU_MODEL="$ANTHROPIC_MODEL"
+export ANTHROPIC_SMALL_FAST_MODEL="$ANTHROPIC_MODEL"
+export CLAUDE_CODE_SUBAGENT_MODEL="$ANTHROPIC_MODEL"
+# LAI's Messages adapter accepts only the disabled Anthropic thinking mode.
+export CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING=1
+export MAX_THINKING_TOKENS=0
+# Omit Claude-specific output_config.effort from Messages requests.
+export CLAUDE_CODE_EFFORT_LEVEL=auto
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+if [ -n "${AOC_ENGINE_CONTEXT_WINDOW:-}" ]; then
+    export CLAUDE_CODE_AUTO_COMPACT_WINDOW="$AOC_ENGINE_CONTEXT_WINDOW"
+fi
+if [ -n "${AOC_ENGINE_MAX_OUTPUT:-}" ]; then
+    export CLAUDE_CODE_MAX_OUTPUT_TOKENS="$AOC_ENGINE_MAX_OUTPUT"
+fi
+unset ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CODE_USE_BEDROCK \
+    CLAUDE_CODE_USE_VERTEX CLAUDE_CODE_USE_FOUNDRY
+
+exec claude "$@"

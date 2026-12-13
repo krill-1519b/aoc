@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+: "${AOC_ENGINE_BASE_URL:?Use harnesses/run codex}"
+: "${AOC_ENGINE_API_KEY:?Use harnesses/run codex}"
+: "${AOC_ENGINE_MODEL:?Use harnesses/run codex}"
+
+if [ -n "${AOC_ENGINE_CONTEXT_WINDOW:-}" ]; then
+    set -- -c "model_context_window=$AOC_ENGINE_CONTEXT_WINDOW" "$@"
+fi
+
+if [ -n "${AOC_ENGINE_STREAM_IDLE_MS:-}" ]; then
+    set -- -c "model_providers.aoc_engine.stream_idle_timeout_ms=$AOC_ENGINE_STREAM_IDLE_MS" "$@"
+fi
+
+exec codex --no-daemon --model "$AOC_ENGINE_MODEL" \
+    -c 'model_provider="aoc_engine"' \
+    -c 'model_providers.aoc_engine.name="AoC engine"' \
+    -c "model_providers.aoc_engine.base_url=$AOC_ENGINE_BASE_URL" \
+    -c 'model_providers.aoc_engine.env_key="AOC_ENGINE_API_KEY"' \
+    "$@"
