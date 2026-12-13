@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+
+# A private OpenCode 2.x server inherits the selected engine and its credential.
+OPENCODE_CONFIG_CONTENT=$(node <<'JS'
+const { env } = process;
+const model = {
+  modelID: env.AOC_ENGINE_MODEL,
+  capabilities: { tools: true }
+};
+const limit = {};
+if (env.AOC_ENGINE_CONTEXT_WINDOW) limit.context = Number(env.AOC_ENGINE_CONTEXT_WINDOW);
+if (env.AOC_ENGINE_MAX_OUTPUT) limit.output = Number(env.AOC_ENGINE_MAX_OUTPUT);
+if (Object.keys(limit).length) model.limit = limit;
+
+console.log(JSON.stringify({
+  model: 'aoc/shared',
+  providers: {
+    aoc: {
+      name: 'AoC engine',
+      package: '@opencode/ai/providers/openai-compatible',
+      env: ['AOC_ENGINE_API_KEY'],
+      settings: { baseURL: env.AOC_ENGINE_BASE_URL },
+      models: { shared: model }
+    }
+  },
+  policies: [
+    { action: 'provider.use', resource: '*', effect: 'deny' },
+    { action: 'provider.use', resource: 'aoc', effect: 'allow' }
+  ]
+}));
+JS
+)
+export OPENCODE_CONFIG_CONTENT
+exec opencode --standalone "$@"

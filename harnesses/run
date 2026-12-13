@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+'use strict';
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { parseEnv } = require('node:util');
+
+function launch() {
+  const [harness, ...args] = process.argv.slice(2);
+  if (!['codex', 'claude', 'opencode'].includes(harness)) {
+    throw new Error('Usage: harnesses/run {codex|claude|opencode} [CLI arguments...]');
+  }
+  if (typeof process.execve !== 'function' || typeof parseEnv !== 'function') {
+    throw new Error('Use Node.js 22.15 or later on macOS or Linux.');
+  }
+
+  const qwenDir = path.join(os.homedir(), '.qwen');
+  const settings = JSON.parse(fs.readFileSync(path.join(qwenDir, 'settings.json'), 'utf8'));
+  const selected = settings.model;
+  const profile = settings.modelProviders?.openai?.find(
+    p => p.id === selected?.name && p.baseUrl === selected?.baseUrl
+  );
+  if (!profile?.envKey || !profile.id || !profile.baseUrl) {
+    throw new Error('Select an OpenAI-compatible provider with an envKey in ~/.qwen/settings.json.');
+  }
+  const dotenv = path.join(qwenDir, '.env');
+  const key = process.env[profile.envKey] || settings.env?.[profile.envKey] ||
+    (fs.existsSync(dotenv) && parseEnv(fs.readFileSync(dotenv, 'utf8'))[profile.envKey]);
+  if (!key) throw new Error('Missing ' + profile.envKey + ' in the environment or Qwen configuration.');
+
+  const env = {
+    ...process.env,
+    AOC_ENGINE_BASE_URL: profile.baseUrl.replace(/\/+$/, ''),
+    AOC_ENGINE_MODEL: profile.id,
+    AOC_ENGINE_API_KEY: key
+  };
+  for (const [name, value] of [
+    ['AOC_ENGINE_STREAM_IDLE_MS', profile.generationConfig?.streamIdleTimeoutMs],
+    ['AOC_ENGINE_CONTEXT_WINDOW', profile.generationConfig?.contextWindowSize],
+    ['AOC_ENGINE_MAX_OUTPUT', profile.generationConfig?.samplingParams?.max_tokens]
+  ]) {
+    if (Number.isSafeInteger(value) && value > 0) env[name] = String(value);
+    else delete env[name];
+  }
+
+  process.chdir(path.dirname(__dirname));
+  const launcher = path.join(__dirname, harness);
+  process.execve('/bin/sh', ['sh', launcher, ...args], env);
+}
+
+try {
+  launch();
+} catch (error) {
+  // A JSON parse error can quote settings that contain credentials.
+  console.error(error instanceof SyntaxError ? 'Invalid JSON in ~/.qwen/settings.json.' : error.message);
+  process.exitCode = 1;
+}
