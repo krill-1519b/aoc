@@ -20,4 +20,5 @@ Format: `dayNN | part A | part B | commit | notes`
 | 06 | 7283 | 3520 | 3506639 | group union / intersection of yes-answers |
 | 07 | 246 | 2976 | 6634f9b | reverse BFS + memoized bag count |
 | 08 | 1475 | 1270 | 05f869e | VM loop detect + single nop/jmp flip |
-| 09 | 530627549 | 77730285 | (pending) | XMAS preamble + contiguous weakness |
+| 09 | 530627549 | 77730285 | 5ea0186 | XMAS preamble + contiguous weakness |
+| 10 | 2046 | 1157018619904 | (pending) | adapter chain + DP arrangements |
