@@ -24,4 +24,5 @@ Format: `dayNN | part A | part B | commit | notes`
 | 10 | 2046 | 1157018619904 | abd0f66 | adapter chain + DP arrangements |
 | 11 | 2321 | 2102 | 2593e8e | seating sim: adjacent vs visible rules |
 | 12 | 415 | 29401 | d281399 | ship heading vs waypoint navigation |
-| 13 | 3385 | 600689120448303 | (pending) | earliest bus + sequential CRT |
+| 13 | 3385 | 600689120448303 | 592da1a | earliest bus + sequential CRT |
+| 14 | 12408060320841 | 4466434626828 | (pending) | v1 value mask / v2 address mask w/ floats |
