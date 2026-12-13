@@ -37,6 +37,19 @@ For comparisons, start fresh sessions at the same commit, use the same
 input and prompt, and keep the loaded model fixed when using a server
 model alias such as `default`.
 
+### Codex from the AoC Docker container
+
+The current Docker security profile blocks the Linux namespace Codex uses
+for sandboxed shell commands. Run Codex on the Mac against the same
+bind-mounted AoC checkout. From the container, use your existing trusted
+SSH target for the Mac:
+
+```sh
+ssh -t "$MAC_SSH_TARGET" 'cd ~/dev/vibes/aoc && PATH=/opt/homebrew/bin:$PATH ./harnesses/run codex'
+```
+
+Claude Code and OpenCode run directly in the container.
+
 ## Status
 
 - **2015** — in progress (48 puzzles total, Dec 1–24)
