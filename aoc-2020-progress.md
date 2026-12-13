@@ -18,4 +18,5 @@ Format: `dayNN | part A | part B | commit | notes`
 | 04 | 202 | 137 | 0cd4833 | passport fields + value validation |
 | 05 | 906 | 519 | 7aa0b6f | binary space partitioning |
 | 06 | 7283 | 3520 | 3506639 | group union / intersection of yes-answers |
-| 07 | 246 | 2976 | (pending) | reverse BFS + memoized bag count |
+| 07 | 246 | 2976 | 6634f9b | reverse BFS + memoized bag count |
+| 08 | 1475 | 1270 | (pending) | VM loop detect + single nop/jmp flip |
