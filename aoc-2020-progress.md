@@ -29,4 +29,5 @@ Format: `dayNN | part A | part B | commit | notes`
 | 15 | 981 | 164878 | e6a40d4 | memory game, 30M turns |
 | 16 | 32842 | 2628667251989 | 5cbb255 | ticket validation + field assignment |
 | 17 | 301 | 2424 | dd9b77c | Conway cubes 3D/4D |
-| 18 | 3348222486398 | 43423343619505 | (pending) | expr eval: LTR vs addition-first |
+| 18 | 3348222486398 | 43423343619505 | 5f7f49a | expr eval: LTR vs addition-first |
+| 19 | 226 | 355 | (pending) | monster messages, recursive rules 8/11 |
