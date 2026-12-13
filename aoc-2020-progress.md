@@ -14,4 +14,5 @@ Format: `dayNN | part A | part B | commit | notes`
 |-----|---|---|--------|-------|
 | 01 | 969024 | 230057040 | 59afe9c | hash-set pair/triple scan; both accepted, pushed |
 | 02 | 517 | 284 | 50f0eae | occurrence vs position policy; both accepted |
-| 03 | 225 | 1115775000 | (pending) | slope walk; ~3s cooldown between submissions |
+| 03 | 225 | 1115775000 | 334c263 | slope walk; ~3s cooldown between submissions |
+| 04 | 202 | 137 | (pending) | passport fields + value validation |
