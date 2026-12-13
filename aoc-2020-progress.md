@@ -21,4 +21,5 @@ Format: `dayNN | part A | part B | commit | notes`
 | 07 | 246 | 2976 | 6634f9b | reverse BFS + memoized bag count |
 | 08 | 1475 | 1270 | 05f869e | VM loop detect + single nop/jmp flip |
 | 09 | 530627549 | 77730285 | 5ea0186 | XMAS preamble + contiguous weakness |
-| 10 | 2046 | 1157018619904 | (pending) | adapter chain + DP arrangements |
+| 10 | 2046 | 1157018619904 | abd0f66 | adapter chain + DP arrangements |
+| 11 | 2321 | 2102 | (pending) | seating sim: adjacent vs visible rules |
