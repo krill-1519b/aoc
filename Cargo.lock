@@ -306,6 +306,38 @@ name = "aoc2018-day25"
 version = "0.1.0"
 
 [[package]]
+name = "aoc2019-day01"
+version = "0.1.0"
+
+[[package]]
+name = "aoc2019-day02"
+version = "0.1.0"
+
+[[package]]
+name = "aoc2019-day03"
+version = "0.1.0"
+
+[[package]]
+name = "aoc2019-day04"
+version = "0.1.0"
+
+[[package]]
+name = "aoc2019-day05"
+version = "0.1.0"
+
+[[package]]
+name = "aoc2019-day06"
+version = "0.1.0"
+
+[[package]]
+name = "aoc2019-day07"
+version = "0.1.0"
+
+[[package]]
+name = "aoc2019-day08"
+version = "0.1.0"
+
+[[package]]
 name = "aoc2026-day01"
 version = "0.1.0"
 
