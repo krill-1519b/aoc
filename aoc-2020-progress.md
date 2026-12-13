@@ -4,8 +4,13 @@ Year run started 2026-12-13. All 25 days had 0 stars at start (verified server-s
 Session: krill-1519b via `.env` AOC_SESSION. Repo: krill-1519b/aoc, branch main.
 Helpers: `scripts/aoc.sh` (fetch/submit/verify), `scripts/statement.js`, `scripts/verdict.js`.
 
+**Push on macOS host:** system gitconfig has `osxkeychain` which wins over the repo's
+store helper and authenticates as `niklasha` → 403. Push with:
+`git -c credential.helper= -c credential.helper='store --file ~/.config/git/krill-credentials' push origin main`
+
 Format: `dayNN | part A | part B | commit | notes`
 
 | day | A | B | commit | notes |
 |-----|---|---|--------|-------|
-| 01 | 969024 | 230057040 | (pending) | hash-set pair/triple scan; both accepted |
+| 01 | 969024 | 230057040 | 59afe9c | hash-set pair/triple scan; both accepted, pushed |
+| 02 | 517 | 284 | (pending) | occurrence vs position policy; both accepted |
