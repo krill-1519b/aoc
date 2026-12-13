@@ -22,4 +22,5 @@ Format: `dayNN | part A | part B | commit | notes`
 | 08 | 1475 | 1270 | 05f869e | VM loop detect + single nop/jmp flip |
 | 09 | 530627549 | 77730285 | 5ea0186 | XMAS preamble + contiguous weakness |
 | 10 | 2046 | 1157018619904 | abd0f66 | adapter chain + DP arrangements |
-| 11 | 2321 | 2102 | (pending) | seating sim: adjacent vs visible rules |
+| 11 | 2321 | 2102 | 2593e8e | seating sim: adjacent vs visible rules |
+| 12 | 415 | 29401 | (pending) | ship heading vs waypoint navigation |
