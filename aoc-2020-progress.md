@@ -27,4 +27,5 @@ Format: `dayNN | part A | part B | commit | notes`
 | 13 | 3385 | 600689120448303 | 592da1a | earliest bus + sequential CRT |
 | 14 | 12408060320841 | 4466434626828 | 0b2b875 | v1 value mask / v2 address mask w/ floats |
 | 15 | 981 | 164878 | e6a40d4 | memory game, 30M turns |
-| 16 | 32842 | 2628667251989 | (pending) | ticket validation + field assignment |
+| 16 | 32842 | 2628667251989 | 5cbb255 | ticket validation + field assignment |
+| 17 | 301 | 2424 | (pending) | Conway cubes 3D/4D |
